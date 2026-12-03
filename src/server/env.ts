@@ -21,7 +21,9 @@ const schema = z.object({
 
 function load() {
   // No Render, sem APP_URL definido, usa a URL pública do serviço (RENDER_EXTERNAL_URL).
-  const parsed = schema.safeParse({ ...process.env, APP_URL: process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || undefined });
+  // Variável definida mas vazia (comum ao deixar em branco no painel do Render) conta como ausente: vale o padrão.
+  const defined = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined && v.trim() !== ""));
+  const parsed = schema.safeParse({ ...defined, APP_URL: defined.APP_URL || process.env.RENDER_EXTERNAL_URL || undefined });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Configuração de ambiente inválida:\n${issues}`);
